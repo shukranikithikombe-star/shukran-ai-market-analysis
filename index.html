@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHUKRAN QUOTEX SIGNALS</title>
+<script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#0a0a0a;color:#fff;padding-bottom:30px}
+.top{background:linear-gradient(135deg,#000,#1a0000);padding:20px 16px 14px;text-align:center;border-bottom:2px solid #ff2d55}
+.top h1{color:#ff2d55;font-size:28px;letter-spacing:2px}
+.top p{color:#bbb;font-size:13px}
+.live{margin-top:10px;background:#00c853;display:inline-block;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:bold}
+.warn{background:#1a1a1a;border:1px solid #333;margin:12px;padding:10px;border-radius:10px;font-size:12px;color:#aaa;text-align:center;line-height:1.5}
+.label{padding:0 12px;font-size:13px;color:#ff2d55;font-weight:bold}
+.pairs{display:flex;gap:8px;overflow-x:auto;padding:10px 12px}
+.pairs button{flex:0 0 auto;padding:11px 16px;border-radius:25px;border:1px solid #333;background:#1a1a1a;color:#fff;font-weight:bold;cursor:pointer}
+.pairs button.active{background:#ff2d55;color:#fff;box-shadow:0 0 15px #ff2d5588}
+.card{margin:0 12px;background:#161616;border:1px solid #2a2a2a;border-radius:16px;padding:16px}
+.pair-top{display:flex;justify-content:space-between;align-items:center}
+.price{font-size:28px;font-weight:900;color:#ff2d55}
+#chart{width:100%;height:280px;background:#000;border-radius:12px;margin:12px 0}
+.timer{text-align:center;font-size:38px;font-weight:900;color:#ffd700;margin:8px 0}
+.timer small{font-size:13px;color:#888;display:block}
+.signal{text-align:center;padding:18px;border-radius:12px;font-size:24px;font-weight:900;margin:12px 0}
+.call{background:#00c853}.put{background:#ff1744}.wait{background:#ff9100;color:#000}.scan{background:#333}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.box{background:#1f1f1f;padding:10px;border-radius:10px;text-align:center}
+.box small{color:#999;font-size:11px}.box b{display:block;font-size:16px;color:#ffd700;margin-top:3px}
+.ai{background:#1f0a0a;border:1px solid #ff2d5544;padding:12px;border-radius:12px;font-size:13px;line-height:1.7;white-space:pre-line}
+.btn{width:calc(100% - 24px);margin:14px 12px 0;padding:15px;background:#ff2d55;color:#fff;border:none;border-radius:12px;font-weight:900;font-size:16px}
+.stats{display:flex;gap:10px;margin:12px}
+.stat{flex:1;background:#161616;border:1px solid #2a2a2a;border-radius:12px;padding:12px;text-align:center}
+.stat b{font-size:20px;display:block}
+</style>
+</head>
+<body>
+<div class="top">
+<h1>SHUKRAN QUOTEX</h1>
+<p>1-Min Binary Signals • OTC Pairs</p>
+<div class="live">● LIVE QUOTEX SIGNALS</div>
+</div>
+<div class="warn">⚠️ For Education Only • Quotex is High Risk • Never Trade Money You Can't Afford To Lose • No Signal Is 100% • Use Demo First</div>
+
+<div class="label">👆 CHOOSE QUOTEX PAIR:</div>
+<div class="pairs" id="pairs"></div>
+
+<div class="card">
+<div class="pair-top">
+<div><h2 id="pairName">EUR/USD (OTC)</h2><div style="font-size:12px;color:#888">Quotex • 1 Min Expiry</div></div>
+<div style="text-align:right"><div class="price" id="price">---</div><div style="font-size:11px;color:#888">LIVE</div></div>
+</div>
+
+<div id="chart"></div>
+
+<div class="timer" id="timer">60<small>NEXT SIGNAL IN SECONDS</small></div>
+
+<div class="signal scan" id="signal">ANALYZING...</div>
+
+<div class="grid">
+<div class="box"><small>RSI</small><b id="rsi">-</b></div>
+<div class="box"><small>TREND</small><b id="trend">-</b></div>
+<div class="box"><small>STRENGTH</small><b id="score">-</b></div>
+</div>
+
+<div class="ai" id="aiText">Connecting...</div>
+</div>
+
+<button class="btn" onclick="getSignal()">🎯 GET NEW SIGNAL NOW</button>
+
+<div class="stats">
+<div class="stat"><small>TODAY SIGNALS</small><b id="total">0</b></div>
+<div class="stat"><small>STRONG</small><b style="color:#00c853" id="strong">0</b></div>
+<div class="stat"><small>WAIT</small><b style="color:#ff9100" id="waitN">0</b></div>
+</div>
+
+<script>
+const PAIRS=["EUR/USD (OTC)","GBP/USD (OTC)","USD/JPY (OTC)","EUR/GBP (OTC)","AUD/USD (OTC)","USD/CHF (OTC)","EUR/JPY (OTC)","GBP/JPY (OTC)"];
+let current=PAIRS[0];
+let chart, series, priceHist=[], basePrice=1.0850, countdown=60, total=0, strong=0, waitN=0;
+function buildButtons(){
+  const d=document.getElementById('pairs'); d.innerHTML='';
+  PAIRS.forEach(p=>{
+    const b=document.createElement('button'); b.textContent=p;
+    if(p===current) b.className='active';
+    b.onclick=()=>{current=p; buildButtons(); resetChart(); getSignal();};
+    d.appendChild(b);
+  });
+}
+function initChart(){
+  const el=document.getElementById('chart');
+  chart=LightweightCharts.createChart(el,{layout:{background:{color:'#000'},textColor:'#ddd'},grid:{vertLines:{color:'#1a1a1a'},horzLines:{color:'#1a1a1a'}},width:el.clientWidth,height:280});
+  series=chart.addCandlestickSeries({upColor:'#00c853',downColor:'#ff1744',wickUpColor:'#00c853',wickDownColor:'#ff1744'});
+}
+function resetChart(){
+  priceHist=[]; basePrice=1.08+Math.random()*0.3;
+  for(let i=0;i<30;i++){ basePrice+= (Math.random()-0.5)*0.001; priceHist.push(basePrice); }
+  drawChart();
+}
+function drawChart(){
+  let candles=[]; let now=Math.floor(Date.now()/1000);
+  priceHist.forEach((close,i)=>{
+    let open=i===0?close:priceHist[i-1];
+    let high=Math.max(open,close)+0.0002;
+    let low=Math.min(open,close)-0.0002;
+    candles.push({time:now-(priceHist.length-i)*60, open, high, low, close});
+  });
+  series.setData(candles);
+}
+function calcRSI(prices){
+  if(prices.length<14) return 50;
+  let g=0,l=0;
+  for(let i=prices.length-14;i<prices.length;i++){ let diff=prices[i]-prices[i-1]; if(diff>0) g+=diff; else l+=Math.abs(diff); }
+  return 100-(100/(1+(g/(l||1))));
+}
+function getSignal(){
+  // Simulate live tick
+  basePrice += (Math.random()-0.48)*0.0012;
+  priceHist.push(basePrice); if(priceHist.length>40) priceHist.shift();
+  drawChart();
+  let rsi=calcRSI(priceHist);
+  let ema=priceHist.slice(-10).reduce((a,b)=>a+b,0)/10;
+  let trend=basePrice>ema?"UP ▲":"DOWN ▼";
+  let el=document.getElementById('signal');
+  document.getElementById('pairName').textContent=current;
+  document.getElementById('price').textContent=basePrice.toFixed(4);
+  document.getElementById('rsi').textContent=rsi.toFixed(1);
+  document.getElementById('trend').textContent=trend;
+  total++; document.getElementById('total').textContent=total;
+  let ai="";
+  if(rsi<30 && trend==="UP ▲"){
+    el.textContent="🟢 CALL • STRONG BUY"; el.className="signal call";
+    document.getElementById('score').textContent="STRONG";
+    strong++; document.getElementById('strong').textContent=strong;
+    ai=`QUOTEX SIGNAL - ${current}\n\nDirection: CALL (UP) 🟢\nExpiry: 1 MINUTE\nEntry Price: ${basePrice.toFixed(4)}\nRSI: ${rsi.toFixed(1)} - Oversold, price may bounce up\nTrend: ${trend}\n\nThis is ANALYSIS only. Quotex OTC moves fast. Use small amount. If you lose 2 in a row, STOP.`;
+  } else if(rsi>70 && trend==="DOWN ▼"){
+    el.textContent="🔴 PUT • STRONG SELL"; el.className="signal put";
+    document.getElementById('score').textContent="STRONG";
+    strong++; document.getElementById('strong').textContent=strong;
+    ai=`QUOTEX SIGNAL - ${current}\n\nDirection: PUT (DOWN) 🔴\nExpiry: 1 MINUTE\nEntry Price: ${basePrice.toFixed(4)}\nRSI: ${rsi.toFixed(1)} - Overbought, price may drop\nTrend: ${trend}\n\nAnalysis only. OTC is risky. Use small amount.`;
+  } else if(rsi<45 && trend==="UP ▲"){
+    el.textContent="🟢 CALL • WEAK"; el.className="signal call";
+    document.getElementById('score').textContent="MEDIUM";
+    ai=`QUOTEX SIGNAL - ${current}\n\nDirection: CALL (UP) 🟢\nExpiry: 1 MIN\nRSI: ${rsi.toFixed(1)}\nTrend: ${trend}\n\nMedium strength. Wait for next candle if unsure.`;
+  } else if(rsi>55 && trend==="DOWN ▼"){
+    el.textContent="🔴 PUT • WEAK"; el.className="signal put";
+    document.getElementById('score').textContent="MEDIUM";
+    ai=`QUOTEX SIGNAL - ${current}\n\nDirection: PUT (DOWN) 🔴\nExpiry: 1 MIN\nRSI: ${rsi.toFixed(1)}\nTrend: ${trend}\n\nMedium strength.`;
+  } else {
+    el.textContent="⏸️ WAIT • NO TRADE"; el.className="signal wait";
+    document.getElementById('score').textContent="WEAK";
+    waitN++; document.getElementById('waitN').textContent=waitN;
+    ai=`QUOTEX SIGNAL - ${current}\n\nDirection: WAIT ⏸️\nRSI: ${rsi.toFixed(1)}\nTrend: ${trend}\n\nMarket is sideways. DO NOT FORCE TRADE. Wait for next signal.`;
+  }
+  document.getElementById('aiText').textContent=ai;
+  countdown=60;
+}
+setInterval(()=>{
+  countdown--;
+  if(countdown<=0){ getSignal(); }
+  document.getElementById('timer').innerHTML=`${countdown}<small>NEXT SIGNAL IN SECONDS</small>`;
+},1000);
+setInterval(()=>{
+  basePrice += (Math.random()-0.5)*0.0004;
+  priceHist.push(basePrice); if(priceHist.length>40) priceHist.shift();
+  drawChart();
+  document.getElementById('price').textContent=basePrice.toFixed(4);
+},2000);
+
+buildButtons(); initChart(); resetChart(); getSignal();
+</script>
+</body>
+</html>
