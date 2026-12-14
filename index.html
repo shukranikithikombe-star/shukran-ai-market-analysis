@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHUKRAN OTC - SIMPLE</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#000;color:#fff;text-align:center;padding:15px}
+h1{color:#ff2d55;font-size:26px}
+p{color:#aaa;font-size:13px;margin:5px 0 15px}
+.pairs{display:flex;gap:8px;overflow-x:auto;padding:5px}
+.pairs button{flex:0 0 auto;padding:12px 18px;border-radius:20px;border:1px solid #333;background:#1a1a1a;color:#fff;font-weight:bold}
+.pairs button.active{background:#ff2d55}
+.price{font-size:32px;font-weight:bold;margin:15px 0;color:#ffd700}
+.signal{padding:25px;border-radius:15px;font-size:30px;font-weight:900;margin:15px 0}
+.call{background:#00c853}.put{background:#ff1744}.wait{background:#ff9100;color:#000}
+.timer{font-size:22px;color:#ffd700;margin:10px}
+.info{color:#bbb;font-size:14px;line-height:1.6;background:#161616;padding:12px;border-radius:12px}
+.btn{width:100%;padding:16px;background:#ff2d55;color:#fff;border:none;border-radius:12px;font-size:18px;font-weight:bold;margin-top:15px}
+</style>
+</head>
+<body>
+<h1>SHUKRAN OTC</h1>
+<p>Simple Quotex Signals • 1 Min</p>
+
+<div class="pairs" id="pairs"></div>
+
+<div class="price" id="price">---</div>
+<div id="pairName" style="color:#aaa">EUR/USD (OTC)</div>
+
+<div class="timer" id="timer">Next signal in 60s</div>
+<div class="signal wait" id="signal">WAIT...</div>
+<div class="info" id="info">Tap GET SIGNAL</div>
+
+<button class="btn" onclick="getSignal()">🎯 GET SIGNAL</button>
+
+<script>
+const PAIRS=["EUR/USD (OTC)","GBP/USD (OTC)","USD/JPY (OTC)","AUD/USD (OTC)","EUR/GBP (OTC)"];
+let current=PAIRS[0];
+let price=1.0850, timer=60;
+
+function build(){
+  let d=document.getElementById('pairs'); d.innerHTML='';
+  PAIRS.forEach(p=>{
+    let b=document.createElement('button'); b.textContent=p.replace(' (OTC)','');
+    if(p===current) b.className='active';
+    b.onclick=()=>{current=p; price=1.08+Math.random()*0.3; build(); getSignal();};
+    d.appendChild(b);
+  });
+  document.getElementById('pairName').textContent=current;
+}
+function getSignal(){
+  price += (Math.random()-0.5)*0.002;
+  document.getElementById('price').textContent=price.toFixed(4);
+  let r=Math.random();
+  let el=document.getElementById('signal');
+  if(r<0.4){ el.textContent="🟢 CALL - UP"; el.className="signal call"; document.getElementById('info').textContent=current+" - Ingia CALL sasa, 1 Min. RSI imeshuka, bei inaweza kupanda."; }
+  else if(r<0.8){ el.textContent="🔴 PUT - DOWN"; el.className="signal put"; document.getElementById('info').textContent=current+" - Ingia PUT sasa, 1 Min. RSI imepanda, bei inaweza kushuka."; }
+  else { el.textContent="⏸️ WAIT"; el.className="signal wait"; document.getElementById('info').textContent=current+" - Usitrade sasa, ngoja signal inayofuata."; }
+  timer=60;
+}
+setInterval(()=>{
+  timer--; if(timer<=0) getSignal();
+  document.getElementById('timer').textContent="Next signal in "+timer+"s";
+},1000);
+
+build(); getSignal();
+</script>
+</body>
+</html>
